@@ -682,7 +682,6 @@ function exportCsv(scope, fmt){
     });
     const base = workdaysInMonth(y, m) * DAILY_MS;
     lines.push([`TOTAL ${monthName(y,m)}`, ...P.map(p => f(tot[p.id]||0)), f(mt)].map(q).join(';'));
-    lines.push([`% du mois (${WEEKLY_HOURS} h/sem.)`, ...P.map(p => pct(tot[p.id]||0, base)), pct(mt, base)].map(q).join(';'));
     if (scope === 'all') lines.push('');
     P.forEach(p => gtot[p.id] = (gtot[p.id]||0) + (tot[p.id]||0)); gg += mt;
   });
