@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saturne</title>
+<link rel="icon" href="Saturne.ico">
+<style>
+:root{
+  --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --border:#334155;
+  --text:#e2e8f0; --muted:#94a3b8; --accent:#14b8a6; --danger:#ef4444; --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:rgba(15,23,42,.92);position:sticky;top:0;backdrop-filter:blur(6px);z-index:5}
+.brand{font-weight:700;font-size:18px;display:flex;gap:10px;align-items:center}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#0ea5e9);font-size:16px}
+nav{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px}
+nav button{background:none;border:0;color:var(--muted);padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+nav button.active{background:var(--panel2);color:var(--text)}
+main{max-width:1150px;margin:0 auto;padding:24px}
+.page{display:none}.page.active{display:block}
+h2{margin:0;font-size:20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.month,.tools{display:flex;align-items:center;gap:10px}
+.month h2{min-width:170px;text-align:center}
+
+/* Statut */
+.status{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--border);color:var(--muted);margin-bottom:24px}
+.status.on{color:var(--text);border-color:var(--c)}
+.status .t{font-variant-numeric:tabular-nums;font-weight:700;margin-left:auto;font-size:18px}
+.live{width:10px;height:10px;border-radius:50%;background:var(--c);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+
+/* Boutons projets */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.proj{position:relative;background:var(--panel);border:1px solid var(--border);border-left:5px solid var(--c);border-radius:var(--radius);padding:18px 20px;text-align:left;cursor:pointer;color:var(--text);font:inherit;transition:transform .15s,box-shadow .15s,border-color .15s;min-height:140px;display:flex;flex-direction:column}
+.proj:hover{transform:translateY(-2px);border-color:var(--c);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proj.running{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,var(--panel)),var(--panel));box-shadow:0 0 0 2px var(--c),0 10px 30px rgba(0,0,0,.35)}
+.proj .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.proj .name{font-weight:700;font-size:16px;word-break:break-word}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(148,163,184,.15);color:var(--muted);white-space:nowrap}
+.running .pill{background:var(--c);color:#0b1220}
+.proj .big{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;margin-top:auto;padding-top:14px}
+.proj .meta{color:var(--muted);font-size:13px;margin-top:2px}
+.proj.add{border:2px dashed var(--border);background:transparent;color:var(--muted);align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.proj.add:hover{color:var(--accent);border-color:var(--accent)}
+
+/* Boutons génériques */
+.btn{padding:9px 16px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-weight:600;transition:background .15s,opacity .15s}
+.btn:hover:not(:disabled){background:#33425a}
+.btn:disabled{opacity:.3;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#042f2e}
+.btn.primary:hover{background:#2dd4bf}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn.icon{width:36px;height:36px;padding:0;display:grid;place-items:center}
+.btn.danger:hover:not(:disabled){background:var(--danger);border-color:var(--danger)}
+.check{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:pointer;font-size:14px}
+
+/* Tableau */
+.tablewrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);max-height:calc(100vh - 270px)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:11px 16px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}
+thead th{background:var(--panel2);position:sticky;top:0;font-size:14px;z-index:2}
+tbody th{text-align:left;color:var(--muted);font-weight:600;text-transform:capitalize}
+tbody tr:hover{background:rgba(148,163,184,.06)}
+tr.weekend{background:rgba(2,6,23,.35)}
+tr.today th{color:var(--accent)}
+tfoot{position:sticky;bottom:0;z-index:2}
+tfoot th,tfoot td{background:var(--panel2);font-weight:700;border-bottom:0}
+tfoot tr:first-child>*{border-top:2px solid var(--accent)}
+tfoot tr.pct>*{font-weight:600;font-size:13px;color:var(--muted);border-top:1px solid var(--border)}
+tfoot tr.pct .col-total{color:var(--accent)}
+.empty{color:#475569}
+.col-total{color:var(--accent)}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle;flex:none}
+.emptyState{padding:50px;text-align:center;color:var(--muted)}
+td.rowact{padding:6px 12px;width:1%}
+.rowact .btn{display:inline-grid;width:30px;height:30px;font-size:14px;opacity:.35}
+.rowact .btn + .btn{margin-left:6px}
+tr:hover .rowact .btn:not(:disabled){opacity:1}
+.baseinfo{color:var(--muted);font-size:13px;margin:10px 4px 0}
+
+/* Fenêtres */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:24px;width:min(560px,92vw)}
+dialog::backdrop{background:rgba(2,6,23,.65);backdrop-filter:blur(2px)}
+dialog h3{margin:0 0 18px}
+label.field{display:block;font-size:14px;color:var(--muted);margin-bottom:14px}
+input[type=text],input[type=number],select,.mrow input{width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}
+select{cursor:pointer}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.duration{display:flex;gap:12px}
+.duration label{flex:1}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin:-4px 0 8px}
+.note{color:#f59e0b;font-size:13px;margin:6px 0}
+.hint{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 20px}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.sw.sel{border-color:#fff}
+.sw.small{width:24px;height:24px;flex:none}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.actions.split{justify-content:space-between}
+.mrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mrow input{margin-top:0}
+.muted{color:var(--muted)}
+#manageList,#dayRows{max-height:50vh;overflow:auto;margin-bottom:12px}
+
+/* Modifier une journée */
+.drow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--border)}
+.drow .dname{flex:1;font-weight:600;word-break:break-word}
+.drow input[type=number]{width:64px;margin-top:0;padding:7px 8px;text-align:center}
+.dayTotal{text-align:right;color:var(--muted);margin:4px 4px 8px}
+.dayTotal b{color:var(--accent);font-size:16px}
+
+/* Options d'export */
+.label{font-size:14px;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--bg)}
+.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+.opt input{accent-color:var(--accent);margin-top:3px}
+.opt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+/* Notification */
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:12px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+<div class="brand"><span class="logo"><svg viewBox="0 0 64 64" width="24" height="24"><circle cx="32" cy="32" r="13" fill="white"/><ellipse cx="32" cy="32" rx="25" ry="8" fill="none" stroke="white" stroke-width="4" transform="rotate(-20 32 32)"/></svg></span> Saturne</div>
+  <nav>
+    <button data-page="main" class="active">Saturne</button>
+    <button data-page="recap">Récapitulatif</button>
+  </nav>
+</header>
+
+<main>
+  <div id="status" class="status"></div>
+
+  <section id="page-main" class="page active">
+    <div class="bar">
+      <h2>Mes projets</h2>
+      <div class="tools">
+        <button class="btn primary" id="addTimeBtn">＋ Ajouter du temps</button>
+        <button class="btn" id="manageBtn">⚙ Gérer les projets</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="page-recap" class="page">
+    <div class="bar">
+      <div class="month">
+        <button class="btn icon" id="prevM" title="Mois précédent">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button class="btn icon" id="nextM" title="Mois suivant">›</button>
+        <button class="btn ghost small" id="curM">Mois en cours</button>
+      </div>
+      <div class="tools">
+        <label class="check"><input type="checkbox" id="showAll"> Afficher tous les jours</label>
+        <button class="btn" id="exportBtn">⬇ Exporter</button>
+      </div>
+    </div>
+    <div id="tableWrap" class="tablewrap"></div>
+    <p id="baseInfo" class="baseinfo"></p>
+  </section>
+</main>
+
+<!-- Nouveau projet -->
+<dialog id="dlgAdd">
+  <form method="dialog">
+    <h3>Nouveau projet</h3>
+    <label class="field">Nom du projet
+      <input type="text" id="addName" required maxlength="40" autocomplete="off">
+    </label>
+    <div class="muted" style="font-size:14px">Couleur</div>
+    <div class="swatches" id="addColors"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" onclick="dlgAdd.close('cancel')">Annuler</button>
+      <button value="ok" class="btn primary">Créer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Ajouter du temps -->
+<dialog id="dlgTime">
+  <form id="timeForm" novalidate>
+    <h3>Ajouter du temps</h3>
+    <label class="field">Projet
+      <select id="timeProject"></select>
+    </label>
+    <div id="newProjWrap" hidden>
+      <label class="field">Nom du nouveau projet
+        <input type="text" id="timeNewName" maxlength="40" autocomplete="off">
+      </label>
+    </div>
+    <label class="field">Date
+      <select id="timeDate"></select>
+    </label>
+    <div class="duration">
+      <label class="field">Heures
+        <input type="number" id="timeH" min="0" max="23" placeholder="0" inputmode="numeric">
+      </label>
+      <label class="field">Minutes
+        <input type="number" id="timeM" min="0" max="59" placeholder="0" inputmode="numeric">
+      </label>
+    </div>
+    <div class="err" id="timeErr"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" onclick="dlgTime.close()">Annuler</button>
+      <button type="submit" class="btn primary">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modifier une journée -->
+<dialog id="dlgDay">
+  <form id="dayForm" novalidate>
+    <h3 id="dayTitle"></h3>
+    <p class="hint">Temps passé sur chaque projet ce jour-là. Mettez 0 pour retirer un projet.</p>
+    <div id="dayRows"></div>
+    <div class="dayTotal">Total de la journée : <b id="dayTotalLbl"></b></div>
+    <div class="note" id="dayNote"></div>
+    <div class="err" id="dayErr"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" onclick="dlgDay.close()">Annuler</button>
+      <button type="submit" class="btn primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Export -->
+<dialog id="dlgExport">
+  <form id="exportForm">
+    <h3>Exporter le récapitulatif</h3>
+    <div class="muted label">Période</div>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="scope" value="month" checked>
+        <span><b id="expMonthLbl"></b><small>Le mois affiché</small></span></label>
+      <label class="opt"><input type="radio" name="scope" value="all">
+        <span><b>Toutes les données</b><small>Tous les mois, avec un total par mois</small></span></label>
+    </div>
+    <div class="muted label">Format des durées</div>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="fmt" value="hm" checked>
+        <span><b>2h30</b><small>Plus lisible</small></span></label>
+      <label class="opt"><input type="radio" name="fmt" value="dec">
+        <span><b>2,50</b><small>Heures décimales, pour calculer dans Excel</small></span></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" onclick="dlgExport.close()">Annuler</button>
+      <button type="submit" class="btn primary">⬇ Exporter (CSV / Excel)</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Gestion des projets -->
+<dialog id="dlgManage">
+  <h3>Gérer les projets</h3>
+  <p class="muted" style="font-size:13px;margin-top:-8px">Cliquez sur la pastille pour changer de couleur · ↑↓ pour réorganiser</p>
+  <div id="manageList"></div>
+  <div class="actions split">
+    <div style="display:flex;gap:8px">
+      <button class="btn small" id="exportJson">Sauvegarder</button>
+      <button class="btn small" id="importJson">Restaurer</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <button class="btn primary" onclick="dlgManage.close()">Terminé</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY = 'pointage-v1';
+const COLORS = ['#14b8a6','#0ea5e9','#3b82f6','#6366f1','#22c55e','#84cc16','#f59e0b','#f97316','#ef4444','#64748b'];
+const WORKDAYS_BACK = 15;   // jours ouvrés passés proposés dans "Ajouter du temps"
+const WEEKLY_HOURS  = 37;   // temps de travail hebdomadaire (base du %)
+const DAILY_MS = WEEKLY_HOURS / 5 * 3600000;
+
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const nextDay = k => { const d = parseKey(k); return new Date(d.getFullYear(), d.getMonth(), d.getDate()+1).getTime(); };
+const isWork = d => d.getDay() !== 0 && d.getDay() !== 6;
+const longDate = d => cap(d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' }));
+const fullDate = d => d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+const monthName = (y,m) => cap(new Date(y,m,1).toLocaleDateString('fr-FR', { month:'long', year:'numeric' }));
+
+let state = load();
+let addColor = COLORS[0];
+let lastTimeProject = null;
+let editKey = null;
+let viewY = new Date().getFullYear(), viewM = new Date().getMonth();
+
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.projects)) return s; } catch(e){}
+  return { projects:[], sessions:[], active:null };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* Formats : h/min arrondis à la minute la plus proche, sans secondes */
+function fmtHM(ms){ const m = Math.round(ms/60000); return `${Math.floor(m/60)}h${pad(m%60)}`; }
+function fmtHMS(ms){ const s = Math.floor(ms/1000); return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`; }
+const pct = (ms, base) => base ? `${Math.round(ms / base * 100)} %` : '—';
+const elapsed = () => state.active ? Date.now() - state.active.start : 0;
+const nextColor = () => { const used = state.projects.map(p => p.color); return COLORS.find(c => !used.includes(c)) || COLORS[state.projects.length % COLORS.length]; };
+
+/* ---------- Données ---------- */
+function allSessions(){
+  const list = state.sessions.slice();
+  if (state.active) list.push({ projectId: state.active.projectId, start: state.active.start, end: Date.now() });
+  return list;
+}
+/* Découpe une durée par jour (si elle passe minuit) */
+function eachDay(start, end, cb){
+  let cur = start;
+  while (cur < end){
+    const d = new Date(cur);
+    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1).getTime();
+    const segEnd = Math.min(end, next);
+    cb(dayKey(d), segEnd - cur);
+    cur = segEnd;
+  }
+}
+/* Temps par jour et par projet entre deux instants */
+function collect(start, end){
+  const data = {};
+  allSessions().forEach(s => {
+    const a = Math.max(s.start, start), b = Math.min(s.end, end);
+    if (a >= b) return;
+    eachDay(a, b, (k,ms) => { const d = data[k] || (data[k] = {}); d[s.projectId] = (d[s.projectId]||0) + ms; });
+  });
+  return data;
+}
+function dayData(k){ return collect(parseKey(k).getTime(), nextDay(k))[k] || {}; }
+function dayTotal(k){ return Object.values(dayData(k)).reduce((a,b) => a+b, 0); }
+
+function monthData(y = viewY, m = viewM, all = $('#showAll').checked){
+  const data = collect(new Date(y,m,1).getTime(), new Date(y,m+1,1).getTime());
+  let days;
+  if (all){
+    const n = new Date(y, m+1, 0).getDate();
+    days = Array.from({length:n}, (_,i) => dayKey(new Date(y, m, i+1)));
+  } else days = Object.keys(data).sort();
+  return { data, days };
+}
+function workdaysInMonth(y, m){
+  let n = 0; const last = new Date(y, m+1, 0).getDate();
+  for (let i = 1; i <= last; i++) if (isWork(new Date(y, m, i))) n++;
+  return n;
+}
+
+/* Retire le temps d'une journée (tous projets, ou un seul), en gardant ce qui déborde sur les autres jours */
+function cutDay(k, pid){
+  const ds = parseKey(k).getTime(), de = nextDay(k), out = [];
+  state.sessions.forEach(s => {
+    if ((pid && s.projectId !== pid) || s.end <= ds || s.start >= de){ out.push(s); return; }
+    if (s.start < ds) out.push({ ...s, id:uid(), end:ds });
+    if (s.end > de)   out.push({ ...s, id:uid(), start:de });
+  });
+  state.sessions = out;
+}
+const activeTouches = k => !!state.active && state.active.start < nextDay(k) && Date.now() > parseKey(k).getTime();
+
+/* ---------- Chrono ---------- */
+function stopActive(){
+  const a = state.active; if (!a) return null;
+  const now = Date.now();
+  if (now - a.start >= 1000) state.sessions.push({ id:uid(), projectId:a.projectId, start:a.start, end:now });
+  state.active = null;
+  return a;
+}
+function toggle(pid){
+  const a = stopActive();
+  if (!(a && a.projectId === pid)) state.active = { projectId:pid, start:Date.now() };
+  save(); render();
+}
+
+/* ---------- Rendu ---------- */
+function render(){ renderStatus(); renderMain(); renderRecap(); updateTitle(); }
+
+function renderStatus(){
+  const s = $('#status');
+  if (!state.active){
+    s.className = 'status';
+    s.innerHTML = 'Aucun chrono en cours — cliquez sur un projet pour démarrer.';
+    return;
+  }
+  const p = state.projects.find(p => p.id === state.active.projectId);
+  s.className = 'status on';
+  s.style.setProperty('--c', p ? p.color : '#14b8a6');
+  s.innerHTML = `<span class="live"></span>En cours : <b>${esc(p ? p.name : '?')}</b>
+    <span class="t" data-live>${fmtHMS(elapsed())}</span>
+    <button class="btn small" id="stopBtn">■ Arrêter</button>`;
+  $('#stopBtn').onclick = () => toggle(state.active.projectId);
+}
+
+function renderMain(){
+  const tot = dayData(dayKey(new Date()));
+  $('#grid').innerHTML = state.projects.map(p => {
+    const run = state.active && state.active.projectId === p.id;
+    return `<button class="proj ${run?'running':''}" style="--c:${p.color}" data-id="${p.id}">
+      <div class="top"><span class="name">${esc(p.name)}</span><span class="pill">${run?'■ Arrêter':'▶ Démarrer'}</span></div>
+      ${run
+        ? `<div class="big" data-live>${fmtHMS(elapsed())}</div><div class="meta">Aujourd'hui : ${fmtHM(tot[p.id]||0)}</div>`
+        : `<div class="big">${fmtHM(tot[p.id]||0)}</div><div class="meta">Aujourd'hui</div>`}
+    </button>`;
+  }).join('') + `<button class="proj add">＋ Nouveau projet</button>`;
+}
+
+function renderRecap(){
+  $('#monthLabel').textContent = monthName(viewY, viewM);
+  const P = state.projects, wrap = $('#tableWrap');
+  $('#baseInfo').textContent = '';
+  if (!P.length){ wrap.innerHTML = '<div class="emptyState">Créez un projet pour commencer.</div>'; return; }
+  const { data, days } = monthData();
+  if (!days.length){ wrap.innerHTML = '<div class="emptyState">Aucun temps enregistré ce mois-ci.</div>'; return; }
+
+  const today = dayKey(new Date()), tot = {}; let grand = 0;
+  const cell = ms => ms ? fmtHM(ms) : '<span class="empty">—</span>';
+  let h = '<table><thead><tr><th></th>' +
+    P.map(p => `<th><span class="cdot" style="background:${p.color}"></span>${esc(p.name)}</th>`).join('') +
+    '<th class="col-total">Total jour</th><th></th></tr></thead><tbody>';
+  days.forEach(k => {
+    const d = parseKey(k), row = data[k] || {}; let rt = 0;
+    h += `<tr class="${isWork(d)?'':'weekend'} ${k===today?'today':''}"><th>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit'})}</th>`;
+    P.forEach(p => { const ms = row[p.id]||0; rt += ms; tot[p.id] = (tot[p.id]||0) + ms; h += `<td>${cell(ms)}</td>`; });
+    grand += rt;
+    h += `<td class="col-total">${cell(rt)}</td>
+      <td class="rowact">
+        <button class="btn icon" data-act="edit" data-k="${k}" title="Modifier cette journée">✎</button>
+        <button class="btn icon danger" data-act="del" data-k="${k}" title="Supprimer cette journée" ${rt?'':'disabled'}>🗑</button>
+      </td></tr>`;
+  });
+  const nWork = workdaysInMonth(viewY, viewM), base = nWork * DAILY_MS;
+  h += '</tbody><tfoot><tr><th>TOTAL</th>' + P.map(p => `<td>${fmtHM(tot[p.id]||0)}</td>`).join('') +
+       `<td class="col-total">${fmtHM(grand)}</td><td></td></tr>` +
+       `<tr class="pct"><th>% du mois</th>` + P.map(p => `<td>${pct(tot[p.id]||0, base)}</td>`).join('') +
+       `<td class="col-total">${pct(grand, base)}</td><td></td></tr></tfoot></table>`;
+  wrap.innerHTML = h;
+  $('#baseInfo').textContent = `Base du % : ${nWork} jours ouvrés × ${fmtHM(DAILY_MS)} (${WEEKLY_HOURS} h/semaine) = ${fmtHM(base)} — jours fériés et congés non déduits.`;
+}
+
+function updateTitle(){
+  if (!state.active){ document.title = 'Saturne'; return; }
+  const p = state.projects.find(p => p.id === state.active.projectId);
+  document.title = `⏱ ${fmtHMS(elapsed())} · ${p ? p.name : ''}`;
+}
+
+/* Mise à jour chaque seconde du chrono, et toutes les minutes du reste */
+setInterval(() => {
+  if (!state.active) return;
+  document.querySelectorAll('[data-live]').forEach(e => e.textContent = fmtHMS(elapsed()));
+  updateTitle();
+  if (new Date().getSeconds() === 0) render();
+}, 1000);
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === 'page-' + b.dataset.page));
+  render();
+});
+
+/* ---------- Page principale ---------- */
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.proj'); if (!b) return;
+  b.classList.contains('add') ? openAdd() : toggle(b.dataset.id);
+});
+
+function openAdd(){
+  addColor = nextColor();
+  $('#addName').value = '';
+  dlgAdd.returnValue = '';
+  renderSwatches();
+  dlgAdd.showModal();
+}
+function renderSwatches(){
+  $('#addColors').innerHTML = COLORS.map(c => `<button type="button" class="sw ${c===addColor?'sel':''}" style="background:${c}" data-c="${c}"></button>`).join('');
+}
+$('#addColors').onclick = e => { const c = e.target.dataset.c; if (c){ addColor = c; renderSwatches(); } };
+dlgAdd.addEventListener('close', () => {
+  if (dlgAdd.returnValue !== 'ok') return;
+  const name = $('#addName').value.trim(); if (!name) return;
+  state.projects.push({ id:uid(), name, color:addColor });
+  save(); render();
+});
+
+/* ---------- Ajouter du temps ---------- */
+function workdays(){
+  const out = [], d = new Date(); d.setHours(0,0,0,0);
+  if (isWork(d)) out.push(new Date(d));
+  let count = 0;
+  while (count < WORKDAYS_BACK){
+    d.setDate(d.getDate() - 1);
+    if (isWork(d)){ out.push(new Date(d)); count++; }
+  }
+  return out;
+}
+
+function syncNewProj(){
+  const on = $('#timeProject').value === '__new';
+  $('#newProjWrap').hidden = !on;
+  if (on) $('#timeNewName').focus();
+}
+$('#timeProject').onchange = syncNewProj;
+
+function openTime(){
+  const sel = $('#timeProject');
+  sel.innerHTML = state.projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') +
+                  '<option value="__new">＋ Nouveau projet…</option>';
+  if (!state.projects.length) sel.value = '__new';
+  else if (lastTimeProject && state.projects.some(p => p.id === lastTimeProject)) sel.value = lastTimeProject;
+
+  const today = dayKey(new Date());
+  $('#timeDate').innerHTML = workdays().map(d => {
+    const k = dayKey(d);
+    return `<option value="${k}">${k === today ? 'Aujourd’hui — ' : ''}${longDate(d)}</option>`;
+  }).join('');
+
+  $('#timeNewName').value = ''; $('#timeH').value = ''; $('#timeM').value = ''; $('#timeErr').textContent = '';
+  dlgTime.showModal();
+  $('#timeH').focus();
+  syncNewProj();
+}
+$('#addTimeBtn').onclick = openTime;
+
+$('#timeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const err = m => { $('#timeErr').textContent = m; };
+  let pid = $('#timeProject').value;
+  const newName = $('#timeNewName').value.trim();
+  if (pid === '__new'){
+    if (!newName) return err('Indiquez le nom du nouveau projet.');
+    if (state.projects.some(p => p.name.toLowerCase() === newName.toLowerCase())) return err('Un projet porte déjà ce nom.');
+  }
+  const hRaw = $('#timeH').value.trim(), mRaw = $('#timeM').value.trim();
+  const h = hRaw === '' ? 0 : Number(hRaw), m = mRaw === '' ? 0 : Number(mRaw);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0) return err('Indiquez des nombres entiers positifs.');
+  if (h > 23) return err('Maximum 23 heures.');
+  if (m > 59) return err('Les minutes doivent être entre 0 et 59.');
+  const ms = (h*60 + m) * 60000;
+  if (!ms) return err('Indiquez une durée supérieure à 0.');
+  const k = $('#timeDate').value;
+  if (dayTotal(k) + ms > 24*3600000) return err('Cette journée dépasserait 24 h au total.');
+
+  if (pid === '__new'){
+    pid = uid();
+    state.projects.push({ id:pid, name:newName, color:nextColor() });
+  }
+  const start = parseKey(k).getTime();
+  state.sessions.push({ id:uid(), projectId:pid, start, end:start + ms, manual:true });
+  lastTimeProject = pid;
+  save(); render();
+  dlgTime.close();
+  const p = state.projects.find(p => p.id === pid);
+  toast(`+${fmtHM(ms)} sur « ${p.name} » — ${longDate(parseKey(k))}`);
+});
+
+/* ---------- Récap : modifier / supprimer une ligne ---------- */
+$('#tableWrap').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+  b.dataset.act === 'edit' ? openDay(b.dataset.k) : deleteDay(b.dataset.k);
+});
+
+function deleteDay(k){
+  const touch = activeTouches(k);
+  const msg = `Supprimer tout le temps du ${fullDate(parseKey(k))} (${fmtHM(dayTotal(k))}) ?` +
+              (touch ? '\n\nLe chrono en cours sera arrêté.' : '');
+  if (!confirm(msg)) return;
+  if (touch) stopActive();
+  cutDay(k);
+  save(); render();
+  toast(`Journée du ${fullDate(parseKey(k))} supprimée`);
+}
+
+function openDay(k){
+  editKey = k;
+  const row = dayData(k);
+  $('#dayTitle').textContent = 'Modifier — ' + longDate(parseKey(k));
+  $('#dayRows').innerHTML = state.projects.map(p => {
+    const min = Math.round((row[p.id]||0) / 60000);
+    return `<div class="drow" data-id="${p.id}" data-orig="${min}">
+      <span class="cdot" style="background:${p.color}"></span><span class="dname">${esc(p.name)}</span>
+      <input type="number" min="0" max="24" value="${Math.floor(min/60)}" data-f="h" aria-label="Heures"><span class="muted">h</span>
+      <input type="number" min="0" max="59" value="${min%60}" data-f="m" aria-label="Minutes"><span class="muted">min</span>
+    </div>`;
+  }).join('');
+  const ap = activeTouches(k) && state.projects.find(p => p.id === state.active.projectId);
+  $('#dayNote').textContent = ap ? `⏱ Le chrono « ${ap.name} » tourne sur cette journée : modifier ce projet arrêtera le chrono.` : '';
+  $('#dayErr').textContent = '';
+  updDayTotal();
+  dlgDay.showModal();
+}
+function readDayRows(){
+  return [...document.querySelectorAll('#dayRows .drow')].map(r => {
+    const v = f => { const x = r.querySelector(`[data-f=${f}]`).value.trim(); return x === '' ? 0 : Number(x); };
+    return { pid:r.dataset.id, orig:Number(r.dataset.orig), h:v('h'), m:v('m') };
+  });
+}
+function updDayTotal(){
+  const t = readDayRows().reduce((s,r) => s + (Number(r.h)||0)*60 + (Number(r.m)||0), 0);
+  $('#dayTotalLbl').textContent = fmtHM(t * 60000);
+}
+$('#dayRows').addEventListener('input', updDayTotal);
+
+$('#dayForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const err = m => { $('#dayErr').textContent = m; };
+  const rows = readDayRows();
+  for (const r of rows){
+    if (!Number.isInteger(r.h) || !Number.isInteger(r.m) || r.h < 0 || r.m < 0) return err('Indiquez des nombres entiers positifs.');
+    if (r.m > 59) return err('Les minutes doivent être entre 0 et 59.');
+  }
+  if (rows.reduce((s,r) => s + r.h*60 + r.m, 0) > 24*60) return err('Le total de la journée dépasse 24 h.');
+
+  const k = editKey, ds = parseKey(k).getTime(); let changed = 0;
+  rows.forEach(r => {
+    const min = r.h*60 + r.m;
+    if (min === r.orig) return;                 // inchangé : on ne touche à rien
+    if (state.active && state.active.projectId === r.pid && activeTouches(k)) stopActive();
+    cutDay(k, r.pid);
+    if (min > 0) state.sessions.push({ id:uid(), projectId:r.pid, start:ds, end:ds + min*60000, manual:true });
+    changed++;
+  });
+  dlgDay.close();
+  if (changed){ save(); render(); toast(`Journée du ${fullDate(parseKey(k))} mise à jour`); }
+});
+
+/* ---------- Export ---------- */
+$('#exportBtn').onclick = () => {
+  $('#expMonthLbl').textContent = monthName(viewY, viewM);
+  dlgExport.showModal();
+};
+$('#exportForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const scope = $('input[name=scope]:checked').value, fmt = $('input[name=fmt]:checked').value;
+  if (exportCsv(scope, fmt)) dlgExport.close();
+});
+
+function exportCsv(scope, fmt){
+  const P = state.projects;
+  if (!P.length){ toast('Aucun projet à exporter.'); return false; }
+  const q = s => '"' + String(s).replace(/"/g,'""') + '"';
+  const f = ms => fmt === 'dec' ? (Math.round(ms/60000)/60).toFixed(2).replace('.', ',') : fmtHM(ms);
+
+  let months;
+  if (scope === 'month') months = [[viewY, viewM]];
+  else {
+    const set = new Set(Object.keys(collect(-Infinity, Infinity)).map(k => k.slice(0,7)));
+    months = [...set].sort().map(s => { const [y,m] = s.split('-').map(Number); return [y, m-1]; });
+  }
+
+  const lines = [['Date', ...P.map(p => p.name), 'Total jour'].map(q).join(';')];
+  const gtot = {}; let gg = 0, nbDays = 0;
+  months.forEach(([y,m]) => {
+    const { data, days } = monthData(y, m, scope === 'month' && $('#showAll').checked);
+    const tot = {}; let mt = 0;
+    days.forEach(k => {
+      const row = data[k] || {}; let rt = 0;
+      const cells = P.map(p => { const ms = row[p.id]||0; rt += ms; tot[p.id] = (tot[p.id]||0) + ms; return ms ? f(ms) : ''; });
+      mt += rt; if (rt) nbDays++;
+      lines.push([parseKey(k).toLocaleDateString('fr-FR'), ...cells, rt ? f(rt) : ''].map(q).join(';'));
+    });
+    const base = workdaysInMonth(y, m) * DAILY_MS;
+    lines.push([`TOTAL ${monthName(y,m)}`, ...P.map(p => f(tot[p.id]||0)), f(mt)].map(q).join(';'));
+    lines.push([`% du mois (${WEEKLY_HOURS} h/sem.)`, ...P.map(p => pct(tot[p.id]||0, base)), pct(mt, base)].map(q).join(';'));
+    if (scope === 'all') lines.push('');
+    P.forEach(p => gtot[p.id] = (gtot[p.id]||0) + (tot[p.id]||0)); gg += mt;
+  });
+  if (!nbDays){ toast('Aucun temps à exporter.'); return false; }
+  if (scope === 'all') lines.push(['TOTAL GÉNÉRAL', ...P.map(p => f(gtot[p.id]||0)), f(gg)].map(q).join(';'));
+
+  const name = scope === 'month' ? `pointage-${viewY}-${pad(viewM+1)}.csv` : `pointage-complet-${dayKey(new Date())}.csv`;
+  download(name, '\ufeff' + lines.join('\r\n'), 'text/csv');
+  return true;
+}
+
+/* ---------- Gestion des projets ---------- */
+$('#manageBtn').onclick = () => { renderManage(); dlgManage.showModal(); };
+
+function renderManage(){
+  const P = state.projects, list = $('#manageList');
+  if (!P.length){ list.innerHTML = '<p class="muted">Aucun projet pour l’instant.</p>'; return; }
+  list.innerHTML = P.map((p,i) => `<div class="mrow" data-id="${p.id}">
+    <button type="button" class="sw small" style="background:${p.color}" data-act="color" title="Changer la couleur"></button>
+    <input value="${esc(p.name)}" data-act="name" maxlength="40">
+    <button type="button" class="btn icon" data-act="up" ${i===0?'disabled':''} title="Monter">↑</button>
+    <button type="button" class="btn icon" data-act="down" ${i===P.length-1?'disabled':''} title="Descendre">↓</button>
+    <button type="button" class="btn icon danger" data-act="del" title="Supprimer">🗑</button>
+  </div>`).join('');
+}
+
+$('#manageList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const P = state.projects, id = b.closest('.mrow').dataset.id, i = P.findIndex(p => p.id === id), p = P[i];
+  switch (b.dataset.act){
+    case 'color': p.color = COLORS[(COLORS.indexOf(p.color)+1) % COLORS.length]; break;
+    case 'up':    if (i > 0) [P[i-1], P[i]] = [P[i], P[i-1]]; break;
+    case 'down':  if (i < P.length-1) [P[i+1], P[i]] = [P[i], P[i+1]]; break;
+    case 'del':
+      if (!confirm(`Supprimer « ${p.name} » et tout son historique de temps ?`)) return;
+      if (state.active && state.active.projectId === id) state.active = null;
+      P.splice(i,1);
+      state.sessions = state.sessions.filter(s => s.projectId !== id);
+      break;
+  }
+  save(); renderManage(); render();
+});
+
+$('#manageList').addEventListener('change', e => {
+  if (e.target.dataset.act !== 'name') return;
+  const p = state.projects.find(p => p.id === e.target.closest('.mrow').dataset.id);
+  const v = e.target.value.trim();
+  if (v){ p.name = v; save(); render(); } else e.target.value = p.name;
+});
+
+/* ---------- Sauvegarde / restauration ---------- */
+function download(name, content, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#exportJson').onclick = () => download(`pointage-sauvegarde-${dayKey(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json');
+$('#importJson').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.projects) || !Array.isArray(s.sessions)) throw 0;
+    if (!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')) return;
+    state = { projects:s.projects, sessions:s.sessions, active:s.active || null };
+    save(); renderManage(); render();
+  } catch { alert('Fichier de sauvegarde invalide.'); }
+};
+
+/* ---------- Récap : navigation mois ---------- */
+$('#prevM').onclick = () => { if (--viewM < 0){ viewM = 11; viewY--; } renderRecap(); };
+$('#nextM').onclick = () => { if (++viewM > 11){ viewM = 0; viewY++; } renderRecap(); };
+$('#curM').onclick  = () => { const d = new Date(); viewY = d.getFullYear(); viewM = d.getMonth(); renderRecap(); };
+$('#showAll').onchange = renderRecap;
+
+render();
+</script>
+</body>
+</html>
